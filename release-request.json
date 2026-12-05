@@ -3,6 +3,6 @@
   "sequence": 6001,
   "source_commit": "c3b31a7fb02a4a7e3c3bcfc1b2fb72204b32d6f6",
   "worker_sha256": "82fcca6b47e732b67d1aebd014a6a84a4ca9e736134c33a5ceb762ab855b0c32",
-  "issued_utc": "2026-12-05T15:00:00Z",
-  "expires_utc": "2026-12-12T15:00:00Z"
+  "issued_utc": "2026-12-05T15:52:00Z",
+  "expires_utc": "2026-12-12T15:52:00Z"
 }

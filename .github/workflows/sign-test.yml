@@ -1,0 +1,40 @@
+name: Signing tests without secrets
+on:
+  push:
+    branches: [main]
+    paths: ['sign-manifest.py', '.github/workflows/sign-test.yml', '.github/workflows/sign-release.yml']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          python3 - <<'PY'
+          import datetime as dt,importlib.util,json,pathlib,subprocess,tempfile
+          spec=importlib.util.spec_from_file_location('signer','sign-manifest.py')
+          s=importlib.util.module_from_spec(spec);spec.loader.exec_module(s)
+          now=dt.datetime.now(dt.timezone.utc)
+          fmt=lambda x:x.strftime('%Y-%m-%dT%H:%M:%SZ')
+          m={'channel':'techline-agent-stable','sequence':6001,'source_commit':'a'*40,'worker_sha256':'b'*64,'issued_utc':fmt(now-dt.timedelta(seconds=5)),'expires_utc':fmt(now+dt.timedelta(days=7))}
+          with tempfile.TemporaryDirectory() as d:
+              p=pathlib.Path(d)
+              subprocess.run(['openssl','genpkey','-algorithm','ED25519','-out',str(p/'key')],check=True)
+              subprocess.run(['openssl','pkey','-in',str(p/'key'),'-pubout','-out',str(p/'public')],check=True)
+              raw,sig=s.sign(json.dumps(m).encode(),(p/'key').read_text())
+              (p/'manifest').write_bytes(raw);(p/'sig').write_bytes(sig)
+              cmd=['openssl','pkeyutl','-verify','-pubin','-inkey',str(p/'public'),'-rawin','-in',str(p/'manifest'),'-sigfile',str(p/'sig')]
+              subprocess.run(cmd,check=True)
+              (p/'manifest').write_bytes(raw+b' ')
+              assert subprocess.run(cmd,capture_output=True).returncode!=0
+              for bad in (dict(m,sequence=6000),dict(m,worker_sha256='bad'),dict(m,expires_utc=fmt(now-dt.timedelta(days=1))),dict(m,command='arbitrary')):
+                  try:s.canonical(json.dumps(bad).encode())
+                  except ValueError:pass
+                  else:raise AssertionError('Invalid manifest accepted')
+          print('PASS: detached signature, tamper rejection and strict manifest validation')
+          PY

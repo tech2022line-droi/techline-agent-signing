@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - run: |
           python3 - <<'PY'
-          import datetime as dt,importlib.util,json,pathlib,subprocess,tempfile
+          import base64,datetime as dt,importlib.util,json,pathlib,subprocess,tempfile
           spec=importlib.util.spec_from_file_location('signer','sign-manifest.py')
           s=importlib.util.module_from_spec(spec);spec.loader.exec_module(s)
           now=dt.datetime.now(dt.timezone.utc)
@@ -27,6 +27,11 @@ jobs:
               subprocess.run(['openssl','genpkey','-algorithm','ED25519','-out',str(p/'key')],check=True)
               subprocess.run(['openssl','pkey','-in',str(p/'key'),'-pubout','-out',str(p/'public')],check=True)
               raw,sig=s.sign(json.dumps(m).encode(),(p/'key').read_text())
+              raw2,sig2=s.sign(json.dumps(m).encode(),'PEM64:'+base64.b64encode((p/'key').read_bytes()).decode())
+              assert (raw2,sig2)==(raw,sig)
+              try:s.sign(json.dumps(m).encode(),'PEM64:!')
+              except ValueError:pass
+              else:raise AssertionError('Malformed key accepted')
               (p/'manifest').write_bytes(raw);(p/'sig').write_bytes(sig)
               cmd=['openssl','pkeyutl','-verify','-pubin','-inkey',str(p/'public'),'-rawin','-in',str(p/'manifest'),'-sigfile',str(p/'sig')]
               subprocess.run(cmd,check=True)

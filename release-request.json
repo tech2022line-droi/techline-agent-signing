@@ -1,8 +1,8 @@
 {
   "channel": "techline-agent-stable",
-  "sequence": 6031,
-  "source_commit": "1ef1be1a89169f6c8cc12e00621c5404fb0636fa",
-  "worker_sha256": "d2f83c890709568f309a3c42b1e636787804e6599c1b83d44fe42c29c845437c",
-  "issued_utc": "2026-12-11T12:36:31Z",
-  "expires_utc": "2026-12-18T12:36:31Z"
+  "sequence": 6032,
+  "source_commit": "f351fe2bc9f49a03f2c54dff8cda27162a4cdd68",
+  "worker_sha256": "e0f9757d35b2906dc06d2799813dfad88235de7974ac276ba9cb98f8e36a65bb",
+  "issued_utc": "2026-12-11T12:53:35Z",
+  "expires_utc": "2026-12-18T12:53:35Z"
 }
